@@ -1,0 +1,358 @@
+@property --tile-zoom {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
+@property --orbit-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: true;
+}
+
+.home-page .poem-grid {
+  position: relative;
+  max-width: 1480px;
+  min-height: 100svh;
+  margin: 0 auto;
+  padding: 40px 20px;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.collection-title {
+  margin: 0 0 36px;
+  color: #292e25;
+  font-family: var(--collection-font, Georgia), serif;
+  font-size: clamp(52px, 12vw, 148px);
+  line-height: 1;
+  letter-spacing: -0.07em;
+  text-align: center;
+}
+
+.collection-orbit {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+  gap: 16px;
+}
+
+.collection-orbit > * {
+  width: 100%;
+  max-width: 190px;
+  justify-self: center;
+}
+
+.collection-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.collection-write,
+.orbit-toggle {
+  width: 68px;
+  aspect-ratio: 1;
+  padding: 6px;
+  border: 1px solid currentColor;
+  background: #fff;
+  color: #292e25;
+  font: 600 0.775rem/1.15 Arial, sans-serif;
+  text-align: center;
+  cursor: pointer;
+}
+
+.collection-write {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}
+
+.collection-write:hover,
+.orbit-toggle:hover,
+.poem-grid[data-orbit-paused] .orbit-toggle {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+
+.collection-write:focus-visible,
+.orbit-toggle:focus-visible,
+.collection-orbit a:focus-visible {
+  outline: 2px solid #292e25;
+  outline-offset: 3px;
+}
+
+@supports (width: calc(10px * cos(1deg))) {
+  @media (prefers-reduced-motion: no-preference) {
+    .poem-grid.is-orbiting {
+      display: grid;
+      place-items: center;
+      min-height: max(590px, 100svh);
+      padding: 0;
+      isolation: isolate;
+    }
+
+    .is-orbiting .collection-actions {
+      position: absolute;
+      z-index: 30;
+      inset: auto 20px 16px auto;
+      margin: 0;
+    }
+
+    .is-orbiting .collection-title {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      z-index: 15;
+      width: 100%;
+      margin: 0;
+      transform: translate(-50%, -50%);
+      font-size: clamp(44px, 10.5vw, 148px);
+      pointer-events: none;
+    }
+
+    .is-orbiting .collection-orbit {
+      --tile-size: clamp(66px, min(11.4vw, 18svh), 156px);
+      --radius-x: calc((min(100vw, 1480px) - var(--tile-size)) / 2 - 15px);
+      --radius-y: clamp(184px, 32svh, 340px);
+      position: absolute;
+      inset: 0;
+      display: block;
+      animation: collective-orbit 65s linear infinite;
+    }
+
+    .is-orbiting[data-orbit-paused] .collection-orbit,
+    .is-orbiting .collection-orbit:has(> :focus-visible) {
+      animation-play-state: paused;
+    }
+
+    .is-orbiting .collection-orbit > * {
+      --angle: calc(var(--orbit-angle) + var(--tile-angle));
+      --depth: calc((sin(var(--angle)) + 1) / 2);
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      z-index: calc(1 + var(--depth) * 10);
+      width: var(--tile-size);
+      height: var(--tile-size);
+      padding: 0;
+      transform: translate(-50%, -50%)
+        translate(calc(cos(var(--angle)) * var(--radius-x)), calc(sin(var(--angle)) * var(--radius-y)))
+        perspective(700px) rotateY(calc(cos(var(--angle)) * 21deg))
+        rotateX(calc((0.5 - var(--depth)) * 20deg)) scale(calc((0.76 + var(--depth) * 0.24) * var(--tile-zoom)));
+      box-shadow: 0 8px 24px #292e2524;
+    }
+
+    .is-orbiting .collection-orbit > :hover,
+    .is-orbiting .collection-orbit > :focus-visible {
+      z-index: 20;
+    }
+
+    .is-orbiting .poem-square {
+      transition: --tile-zoom 240ms ease, box-shadow 180ms ease;
+      padding: clamp(5px, 1vw, 14px);
+    }
+
+    .is-orbiting .poem-square h2 {
+      margin-bottom: clamp(4px, 0.8vw, 12px);
+      font-size: clamp(11px, 1.85vw, 26px);
+    }
+
+    .is-orbiting .poem-square p {
+      font-size: clamp(8px, 0.92vw, 12px);
+      line-height: 1.15;
+    }
+
+    .is-orbiting .poem-square:hover,
+    .is-orbiting .poem-square:focus-visible {
+      box-shadow: inset 0 0 0 3px var(--tile-ink), 0 8px 24px #292e2524;
+    }
+
+    .is-orbiting .poem-square:focus-visible {
+      --tile-zoom: 1.18;
+    }
+
+    @media (hover: hover) {
+      .is-orbiting .poem-square:hover {
+        --tile-zoom: 1.18;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .is-orbiting .collection-orbit {
+        --radius-y: clamp(208px, 34svh, 300px);
+      }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-toggle { display: none; }
+}
+
+@keyframes collective-orbit {
+  to { --orbit-angle: 360deg; }
+}
+
+.home-page .poem-grid[data-collection-hidden] {
+  display: none;
+}
+
+.collection-poem {
+  display: grid;
+  grid-template-columns: minmax(230px, 0.85fr) minmax(0, 1.4fr);
+  align-items: start;
+  column-gap: clamp(34px, 8vw, 128px);
+  max-width: 1320px;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  margin: 0 auto;
+  padding: 24px clamp(20px, 5vw, 72px) 80px;
+}
+
+.collection-poem .poem-tabs {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 clamp(32px, 6vw, 76px);
+  padding-bottom: 20px;
+  border-bottom: 1px solid #292e2533;
+}
+
+.collection-poem .poem-tabs a {
+  width: 66px;
+  border-color: #292e2533;
+}
+
+.collection-poem .poem-tabs a[href="index.html"] {
+  display: block;
+  width: auto;
+  margin-right: auto;
+  padding: 0 16px 0 0;
+  border: 0;
+  aspect-ratio: auto;
+  background: transparent;
+  font: 700 clamp(32px, 5vw, 64px)/1 Georgia, serif;
+  letter-spacing: -0.07em;
+}
+
+.collection-poem .poem-tabs a[href="index.html"]:hover {
+  box-shadow: none;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+}
+
+.poem-cover {
+  position: sticky;
+  top: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.poem-cover-card {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 16px;
+  aspect-ratio: 1;
+  padding: clamp(18px, 3.2vw, 48px);
+  border: 1px solid #292e2533;
+  box-shadow: 0 8px 24px #292e251a;
+  background: var(--tile-paper);
+  color: var(--tile-ink);
+}
+
+.poem-cover h1 {
+  margin: 0;
+  color: inherit;
+  font-size: clamp(36px, 5.4vw, 80px);
+  line-height: 0.94;
+  overflow-wrap: anywhere;
+}
+
+.poem-cover .byline {
+  margin: 0;
+  color: inherit;
+  font: 0.8rem/1.4 Arial, sans-serif;
+  text-transform: none;
+}
+
+.poem-cover .poem-cover-photo {
+  width: 36%;
+  margin: 14px 0 0 auto;
+  box-shadow: 0 8px 24px #292e251a;
+}
+
+.poem-reading {
+  min-width: 0;
+  color: var(--ink);
+  overflow-wrap: break-word;
+}
+
+.poem-reading > p:last-child {
+  padding-bottom: 40px;
+  border-bottom: 1px solid var(--accent);
+}
+
+.collection-poem .reading-controls {
+  margin: 0 0 clamp(24px, 4vw, 48px);
+  background: #fff;
+}
+
+.collection-poem .reading-controls button,
+.collection-poem .visual-world-control select {
+  border-radius: 0;
+  background: #fff;
+}
+
+.collection-poem .reading-controls button:hover,
+.collection-poem[data-reading-phase="active"] [data-reading-toggle] {
+  background: var(--highlight);
+}
+
+.saved-poem-text {
+  margin-top: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+@media (max-width: 760px) {
+  .collection-poem {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .collection-poem .poem-tabs {
+    gap: 8px;
+  }
+
+  .collection-poem .poem-tabs a[href="index.html"] {
+    flex-basis: 100%;
+    margin: 0 0 8px;
+    text-align: left;
+  }
+
+  .poem-cover {
+    position: static;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 25%;
+    align-items: end;
+    gap: 12px;
+    width: min(100%, 420px);
+    margin-bottom: 24px;
+  }
+
+  .poem-cover h1 {
+    font-size: clamp(36px, 8vw, 62px);
+  }
+
+  .poem-cover .poem-cover-photo {
+    width: 100%;
+    margin: 0;
+  }
+}

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- tells the browser to use the device width for the page -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Gift — Li-Young Lee</title>
+  <!-- all the pages share this CSS file, so one change can update the whole site -->
+  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="reading-mode.css?v=7">
+  <link rel="stylesheet" href="collective.css?v=10">
+  <script type="module" src="reading-mode.js?v=11"></script>
+</head>
+<body class="home-page gift-page">
+<!-- main holds the main content of this page -->
+<main class="collection-poem" data-reading-poem data-speech-lang="en-US">
+<!-- another poem, another little tab in the zine -->
+<!-- these are regular page links. CSS is what makes them look like tabs -->
+<nav class="poem-tabs" aria-label="Poems">
+  <a href="index.html" aria-label="Collective home">Collective</a>
+  <a href="abuelas-dance.html">Abuela’s Dance</a>
+  <a href="accents.html">Accents</a>
+  <a href="the-gift.html" aria-current="page">The Gift</a>
+  <a href="flowers.html">Flowers</a>
+  <a href="realboy-real-girl.html">Real Boy/Real Girl</a>
+  <a href="write.html">Write a Poem</a>
+</nav>
+<!-- aria-current on the link above tells CSS which tab to fill in -->
+<!-- title and author go together in the header -->
+<header class="poem-cover square-gift">
+  <div class="poem-cover-card">
+    <h1>The Gift</h1>
+    <p class="byline">by Li-Young Lee</p>
+  </div>
+  <img class="home-photo poem-cover-photo" src="home-media/3.png" alt="" width="240" height="240">
+</header>
+<div class="poem-reading">
+<!-- keeping the lines quiet at first, like his father's voice -->
+<p>
+  <span data-reading-line>To pull the metal splinter from my palm</span><br>
+  <span data-reading-line>my father recited a story in a low voice.</span><br>
+  <span data-reading-line>I watched his lovely face and not the blade.</span><br>
+  <span data-reading-line>Before the story ended, he’d removed</span><br>
+  <span data-reading-line>the iron sliver I thought I’d die from.</span>
+</p>
+
+<p>
+  <span data-reading-line>I can’t remember the tale,</span><br>
+  <span data-reading-line>but hear his voice still, <em>a well</em></span><br>
+  <span data-reading-line><em>of dark water, a prayer.</em></span><br>
+  <span data-reading-line>And I recall his hands,</span><br>
+  <span data-reading-line>two measures of tenderness</span><br>
+  <span data-reading-line>he laid against my face,</span><br>
+  <span data-reading-line>the flames of discipline</span><br>
+  <span data-reading-line>he raised above my head.</span>
+</p>
+
+<!-- this memory sits inside a border, like something saved in a scrapbook -->
+<p class="questions">
+  <span data-reading-line>Had you entered that afternoon</span><br>
+  <span data-reading-line>you would have thought you saw a man</span><br>
+  <span data-reading-line>planting something in a boy’s palm,</span><br>
+  <span data-reading-line><em>a silver tear, a tiny flame.</em></span><br>
+  <span data-reading-line>Had you followed that boy</span><br>
+  <span data-reading-line>you would have arrived here,</span><br>
+  <span data-reading-line>where I bend over my wife’s right hand.</span>
+</p>
+
+<p>
+  <span data-reading-line>Look how I shave her thumbnail down</span><br>
+  <span data-reading-line>so carefully she feels no pain.</span><br>
+  <span data-reading-line>Watch as I lift the splinter out.</span><br>
+  <span data-reading-line>I was seven when my father</span><br>
+  <span data-reading-line>took my hand like this,</span><br>
+  <span data-reading-line>and I did not hold that shard</span><br>
+  <span data-reading-line>between my fingers and think,</span><br>
+  <span data-reading-line><em>Metal that will bury me,</em></span><br>
+  <span data-reading-line>christen it Little Assassin,</span><br>
+  <span data-reading-line>Ore Going Deep for My Heart.</span><br>
+  <span data-reading-line>And I did not lift up my wound and cry,</span><br>
+  <span data-reading-line><em>Death visited here!</em></span><br>
+  <span data-reading-line>I did what a child does</span><br>
+  <span data-reading-line>when he’s given something to keep.</span><br>
+  <!-- giving the last line a little room to land -->
+  <span class="gift-ending" data-reading-line>I kissed my father.</span>
+</p>
+</div>
+</main>
+</body>
+</html>
