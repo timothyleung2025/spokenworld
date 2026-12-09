@@ -1,4 +1,5 @@
 import { createFeelingStore, feelingLifetime, feelingLimit } from './feelings-store.js?v=3';
+import { communityEnabled, submitCommunityFeeling, watchCommunityFeelings } from './community-client.js?v=2';
 
 const starters = [
   'hopeful', 'restless', 'soft', 'curious', 'tender', 'a little lost', 'quietly glad', 'homesick',
@@ -9,7 +10,7 @@ const angles = [220, 272, 323, 15, 66, 117, 169, 246, 298, 349, 41, 92, 143, 195
 const arrivalColors = ['#a33e66', '#4854ae', '#6442ae', '#167761', '#9a5228', '#8e456f'];
 
 export function mountFeelings(collection) {
-  const toggle = collection.querySelector('.feelings-toggle');
+  const toggle = collection.querySelector('[aria-controls="feelings-form"]');
   const form = collection.querySelector('.feelings-form');
   const input = form.querySelector('#feeling-text');
   const initialsInput = form.querySelector('#feeling-initials');
@@ -21,6 +22,9 @@ export function mountFeelings(collection) {
   const words = new Map();
   const samples = [];
   const photoFeelings = [];
+  const communityStatus = collection.querySelector('[data-feelings-community-status]');
+  let liveFeelings = [];
+  let stopWatching;
   let nextPhotoId = 0;
   let nextSample = 0;
   let activeHome = true;
@@ -135,7 +139,11 @@ export function mountFeelings(collection) {
     while (photoFeelings.length && now - photoFeelings[0].createdAt >= feelingLifetime) {
       photoFeelings.shift();
     }
-    const entries = [...store.read(now), ...photoFeelings]
+    liveFeelings = liveFeelings.filter(entry => entry.expiresAt > now);
+    const localEntries = [...store.read(now), ...photoFeelings].map(entry => ({
+      ...entry, expiresAt: entry.createdAt + feelingLifetime
+    }));
+    const entries = [...localEntries, ...liveFeelings]
       .sort((a, b) => a.createdAt - b.createdAt).slice(-feelingLimit);
     const active = new Set(entries.map(entry => entry.id));
     for (const [id, { tile }] of words) {
@@ -151,12 +159,12 @@ export function mountFeelings(collection) {
       if (slot < 0) break;
       occupied.add(slot);
       words.set(entry.id, {
-        tile: addWord(entry.text, slot, entry.createdAt, feelingLifetime, entry.id, entry.initials),
+        tile: addWord(entry.text, slot, entry.createdAt, entry.expiresAt - entry.createdAt, entry.id, entry.initials),
         slot
       });
     }
     const nextSampleExpiry = Math.min(...samples.map(sample => sample.expiresAt));
-    const nextEntryExpiry = entries.length ? entries[0].createdAt + feelingLifetime : Infinity;
+    const nextEntryExpiry = Math.min(...entries.map(entry => entry.expiresAt));
     timer = setTimeout(refresh, Math.max(30, Math.min(nextSampleExpiry, nextEntryExpiry) - now));
   }
 
@@ -179,8 +187,30 @@ export function mountFeelings(collection) {
     refresh();
     announcement.textContent = `${text} is now floating around Collective.`;
   });
-  form.addEventListener('submit', event => {
+  form.addEventListener('submit', async event => {
     event.preventDefault();
+    if (communityEnabled) {
+      const text = input.value.trim().replace(/\s+/gu, ' ');
+      const initials = initialsInput.value.trim().normalize('NFC');
+      if (!text || Array.from(text).length > 35 || (initials && !/^\p{L}{1,3}$/u.test(initials))) {
+        error.textContent = 'Enter up to 35 characters and up to three letters for initials.';
+        return;
+      }
+      const submit = form.querySelector('[type="submit"]');
+      if (submit.disabled) return;
+      submit.disabled = true;
+      try {
+        await submitCommunityFeeling(text, initials);
+        form.reset();
+        close(true);
+        communityStatus.textContent = 'Feeling sent for review.';
+      } catch (failure) {
+        error.textContent = failure.message;
+      } finally {
+        submit.disabled = false;
+      }
+      return;
+    }
     const result = store.submit(input.value, Date.now(), initialsInput.value);
     if (result.error) {
       error.textContent = result.error;
@@ -205,14 +235,34 @@ export function mountFeelings(collection) {
     if (event.key === store.key || event.key === null) refresh();
   });
   document.addEventListener('visibilitychange', refresh);
-  window.addEventListener('pagehide', () => clearTimeout(timer));
-  window.addEventListener('pageshow', refresh);
-  refresh();
+  function syncHome() {
+    refresh();
+    if (!communityEnabled || !activeHome || stopWatching) return;
+    stopWatching = watchCommunityFeelings(snapshot => {
+      const receivedAt = Date.now();
+      const clockOffset = receivedAt - Date.parse(snapshot.now);
+      liveFeelings = snapshot.rows.map(row => {
+        const expiresAt = Date.parse(row.expires_at) + clockOffset;
+        return { id: row.id, text: row.text, initials: row.initials, expiresAt, createdAt: expiresAt - 55000 };
+      });
+      if (communityStatus.textContent === 'Live feelings are reconnecting.') communityStatus.textContent = '';
+      refresh();
+    }, () => { communityStatus.textContent = 'Live feelings are reconnecting.'; });
+  }
+  function pauseHome() {
+    clearTimeout(timer);
+    stopWatching?.();
+    stopWatching = undefined;
+  }
+  window.addEventListener('pagehide', pauseHome);
+  window.addEventListener('pageshow', syncHome);
+  syncHome();
   return {
     close,
     setActive(value) {
       activeHome = value;
-      refresh();
+      if (value) syncHome();
+      else pauseHome();
     }
   };
 }

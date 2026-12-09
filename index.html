@@ -8,8 +8,8 @@
   <!-- all the pages share this CSS file, so one change can update the whole site -->
   <link rel="stylesheet" href="style.css?v=13">
   <link rel="stylesheet" href="reading-mode.css?v=24">
-  <link rel="stylesheet" href="collective.css?v=50">
-  <script type="module" src="collective.js?v=59"></script>
+  <link rel="stylesheet" href="collective.css?v=52">
+  <script type="module" src="collective.js?v=61"></script>
 </head>
 <body class="home-page">
 <!-- main holds the main content of this page -->
@@ -68,6 +68,7 @@
 </div>
 <div class="feelings-drift" aria-label="Floating feelings"></div>
 <div class="collection-actions">
+  <button class="feelings-toggle" type="button" data-community-open hidden>Community poems</button>
   <a class="collection-write" href="write.html">Write a poem</a>
   <button class="orbit-toggle" type="button" hidden>Pause orbit</button>
   <button class="feelings-toggle" type="button" aria-expanded="false" aria-controls="feelings-form">I'm feeling</button>
@@ -86,6 +87,7 @@
   </form>
 </div>
 <p class="feelings-announcement" role="status"></p>
+<p class="feelings-community-status" data-feelings-community-status role="status"></p>
 </main>
 </body>
 </html>
