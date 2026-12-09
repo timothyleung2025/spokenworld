@@ -77,7 +77,7 @@ if (CSS.supports('width', 'calc(10px * cos(1deg))') && 'registerProperty' in CSS
   collection.addEventListener('wheel', event => {
     if (event.ctrlKey || motion.matches) return;
     const mode = event.deltaMode;
-    const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+    const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? -event.deltaX : event.deltaY;
     if (!delta) return;
 
     const animation = orbit.getAnimations().find(item => item.animationName === 'collective-orbit');
