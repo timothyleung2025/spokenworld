@@ -1,5 +1,5 @@
-import { customPoemHref, mountCustomTabs, renderPoemText, savePoem } from './custom-poems.js?v=9';
-import { publishSharedPoem, sharedPoemsEnabled } from './community-client.js?v=6';
+import { customPoemHref, mountCustomTabs, renderPoemText, savePoem } from './custom-poems.js?v=10';
+import { publishSharedPoem, sharedPoemsEnabled } from './community-client.js?v=7';
 import { poemTheme, poemThemes } from './poem-themes.js';
 import { bindCollectionFont } from './collection-font.js';
 import { lineAtmosphere, sceneAtmosphere } from './reading-moods.js?v=4';

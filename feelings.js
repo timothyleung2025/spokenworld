@@ -1,5 +1,5 @@
 import { createFeelingStore, feelingLifetime, feelingLimit } from './feelings-store.js?v=3';
-import { communityEnabled, submitCommunityFeeling, watchCommunityFeelings } from './community-client.js?v=6';
+import { communityEnabled, submitCommunityFeeling, watchCommunityFeelings } from './community-client.js?v=7';
 
 const starters = [
   'hopeful', 'restless', 'soft', 'curious', 'tender', 'a little lost', 'quietly glad', 'homesick',

@@ -1,4 +1,4 @@
-import { communityConfig } from './community-config.js?v=3';
+import { communityConfig } from './community-config.js?v=4';
 
 const { url, publishableKey } = communityConfig;
 export const communityEnabled = Boolean(url && publishableKey.startsWith('sb_publishable_'));

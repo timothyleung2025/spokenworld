@@ -1,4 +1,4 @@
-import { deleteSharedPoem, listOwnSharedPoems, listSharedPoems, poemPermissions, sharedPoemsEnabled } from './community-client.js?v=6';
+import { deleteSharedPoem, listOwnSharedPoems, listSharedPoems, poemPermissions, sharedPoemsEnabled } from './community-client.js?v=7';
 import { poemTheme } from './poem-themes.js';
 
 

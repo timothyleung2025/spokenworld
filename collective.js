@@ -1,7 +1,7 @@
-import { customPoemHref, customPoemId, mountPoemLibrary, removePoem, renderCustomTabs, renderPoemText, savedPoems } from './custom-poems.js?v=9';
+import { customPoemHref, customPoemId, mountPoemLibrary, removePoem, renderCustomTabs, renderPoemText, savedPoems } from './custom-poems.js?v=10';
 import { bindCollectionFont } from './collection-font.js';
-import { mountFeelings } from './feelings.js?v=20';
-import { deleteSharedPoem, listOwnSharedPoems, poemPermissions, readSharedPoem, sharedPoemsEnabled } from './community-client.js?v=6';
+import { mountFeelings } from './feelings.js?v=21';
+import { deleteSharedPoem, listOwnSharedPoems, poemPermissions, readSharedPoem, sharedPoemsEnabled } from './community-client.js?v=7';
 import { poemTheme } from './poem-themes.js';
 
 const collection = document.querySelector('.poem-grid');
@@ -226,7 +226,7 @@ async function loadPage(url, signal) {
     if (!poem) return home;
     const { authorId, moderator } = sharedId ? await poemPermissions().catch(() => ({})) : {};
     const canRemove = !sharedId || moderator || authorId === poem.authorId;
-    const reading = await import('./reading-mode.js?v=47');
+    const reading = await import('./reading-mode.js?v=48');
     return { main: customPage(poem, canRemove), title: `${poem.title} — Collective`, url, reading,
       customId: poem.id, sharedPoem: sharedId ? poem : undefined, visualPlan: poem.visualPlan };
   }
@@ -237,7 +237,7 @@ async function loadPage(url, signal) {
   const main = page.querySelector('main');
   if (!main?.querySelector('h1')) throw new Error('Poem content is missing');
   const reading = main.matches('[data-reading-poem]') ?
-    await import('./reading-mode.js?v=47') : null;
+    await import('./reading-mode.js?v=48') : null;
   main.classList.add(...[...page.body.classList].filter(name => name !== 'home-page'));
   return { main, title: page.title, url, reading };
 }
