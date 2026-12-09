@@ -29,9 +29,9 @@ export function savedPoems() {
   }
 }
 
-export function savePoem(title, text) {
+export function savePoem(title, text, author) {
   const id = crypto.randomUUID();
-  localStorage.setItem(storagePrefix + id, JSON.stringify({ title, text, createdAt: Date.now() }));
+  localStorage.setItem(storagePrefix + id, JSON.stringify({ title, text, author, createdAt: Date.now() }));
   return id;
 }
 
@@ -63,9 +63,14 @@ export function renderCustomTabs(nav, currentId) {
   const writeTab = nav.querySelector('a[href="write.html"]');
   for (const poem of savedPoems()) {
     const tab = document.createElement('a');
+    const label = document.createElement('span');
     tab.href = customPoemHref(poem.id);
     tab.dataset.customTab = '';
-    tab.textContent = poem.title;
+    tab.title = poem.title;
+    const extraCharacters = Math.max(0, Array.from(poem.title).length - 16);
+    tab.style.setProperty('--nav-label-reduction', `${extraCharacters * 0.005}rem`);
+    label.textContent = poem.title;
+    tab.append(label);
     if (poem.id === currentId) tab.setAttribute('aria-current', 'page');
     if (writeTab) writeTab.before(tab);
     else nav.append(tab);

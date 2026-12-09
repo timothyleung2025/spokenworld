@@ -6,14 +6,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>The Gift — Li-Young Lee</title>
   <!-- all the pages share this CSS file, so one change can update the whole site -->
-  <link rel="stylesheet" href="style.css?v=7">
-  <link rel="stylesheet" href="reading-mode.css?v=7">
-  <link rel="stylesheet" href="collective.css?v=10">
-  <script type="module" src="reading-mode.js?v=11"></script>
+  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="reading-mode.css?v=24">
+  <link rel="stylesheet" href="collective.css?v=50">
+  <script type="module" src="reading-mode.js?v=37"></script>
 </head>
 <body class="home-page gift-page">
 <!-- main holds the main content of this page -->
-<main class="collection-poem" data-reading-poem data-speech-lang="en-US">
+<main class="collection-poem" data-reading-poem data-visual-plan="gift" data-speech-lang="en-US">
 <!-- another poem, another little tab in the zine -->
 <!-- these are regular page links. CSS is what makes them look like tabs -->
 <nav class="poem-tabs" aria-label="Poems">
@@ -22,8 +22,8 @@
   <a href="accents.html">Accents</a>
   <a href="the-gift.html" aria-current="page">The Gift</a>
   <a href="flowers.html">Flowers</a>
-  <a href="realboy-real-girl.html">Real Boy/Real Girl</a>
-  <a href="write.html">Write a Poem</a>
+  <a href="realboy-real-girl.html">Real&nbsp;Boy/&#8203;Real&nbsp;Girl</a>
+  <a href="write.html">Write a poem</a>
 </nav>
 <!-- aria-current on the link above tells CSS which tab to fill in -->
 <!-- title and author go together in the header -->
@@ -32,12 +32,11 @@
     <h1>The Gift</h1>
     <p class="byline">by Li-Young Lee</p>
   </div>
-  <img class="home-photo poem-cover-photo" src="home-media/3.png" alt="" width="240" height="240">
 </header>
 <div class="poem-reading">
 <!-- keeping the lines quiet at first, like his father's voice -->
 <p>
-  <span data-reading-line>To pull the metal splinter from my palm</span><br>
+  <span data-reading-line data-visual-anchor="splinter">To pull the metal splinter from my palm</span><br>
   <span data-reading-line>my father recited a story in a low voice.</span><br>
   <span data-reading-line>I watched his lovely face and not the blade.</span><br>
   <span data-reading-line>Before the story ended, he’d removed</span><br>
@@ -46,7 +45,7 @@
 
 <p>
   <span data-reading-line>I can’t remember the tale,</span><br>
-  <span data-reading-line>but hear his voice still, <em>a well</em></span><br>
+  <span data-reading-line data-visual-anchor="well">but hear his voice still, <em>a well</em></span><br>
   <span data-reading-line><em>of dark water, a prayer.</em></span><br>
   <span data-reading-line>And I recall his hands,</span><br>
   <span data-reading-line>two measures of tenderness</span><br>
@@ -59,11 +58,11 @@
 <p class="questions">
   <span data-reading-line>Had you entered that afternoon</span><br>
   <span data-reading-line>you would have thought you saw a man</span><br>
-  <span data-reading-line>planting something in a boy’s palm,</span><br>
+  <span data-reading-line data-visual-anchor="planting">planting something in a boy’s palm,</span><br>
   <span data-reading-line><em>a silver tear, a tiny flame.</em></span><br>
   <span data-reading-line>Had you followed that boy</span><br>
   <span data-reading-line>you would have arrived here,</span><br>
-  <span data-reading-line>where I bend over my wife’s right hand.</span>
+  <span data-reading-line data-visual-anchor="care">where I bend over my wife’s right hand.</span>
 </p>
 
 <p>

@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Write a Poem — Collective</title>
-  <link rel="stylesheet" href="style.css?v=7">
-  <link rel="stylesheet" href="reading-mode.css?v=7">
-  <link rel="stylesheet" href="collective.css?v=10">
-  <script type="module" src="reading-mode.js?v=11"></script>
+  <title>Write a poem — Collective</title>
+  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="reading-mode.css?v=24">
+  <link rel="stylesheet" href="collective.css?v=50">
+  <script type="module" src="reading-mode.js?v=37"></script>
 </head>
 <body class="home-page write-page">
 <main class="collection-poem" data-reading-poem data-speech-lang="en-US">
@@ -17,22 +17,24 @@
     <a href="accents.html">Accents</a>
     <a href="the-gift.html">The Gift</a>
     <a href="flowers.html">Flowers</a>
-    <a href="realboy-real-girl.html">Real Boy/Real Girl</a>
-    <a href="write.html" aria-current="page">Write a Poem</a>
+    <a href="realboy-real-girl.html">Real&nbsp;Boy/&#8203;Real&nbsp;Girl</a>
+    <a href="write.html" aria-current="page">Write a poem</a>
   </nav>
 <header class="poem-cover square-write">
   <div class="poem-cover-card">
-    <h1>Write a Poem</h1>
+    <h1>Write a poem</h1>
   </div>
-  <img class="home-photo poem-cover-photo" src="home-media/6.png" alt="" width="240" height="240">
 </header>
 <div class="poem-reading">
   <form class="poem-editor">
-    <label for="poem-title">Title (optional)</label>
-    <input id="poem-title" data-poem-title type="text" maxlength="48">
+    <label for="poem-title">Title</label>
+    <input id="poem-title" data-poem-title type="text" maxlength="48" required>
+    <label for="poem-author">Author name</label>
+    <input id="poem-author" data-poem-author type="text" maxlength="80" required>
     <label for="poem-draft">Your poem</label>
-    <textarea id="poem-draft" data-poem-draft rows="7" maxlength="12000" placeholder="Write or paste your poem here…"></textarea>
-    <button type="submit" class="poem-action">Submit poem</button>
+    <textarea id="poem-draft" data-poem-draft rows="7" maxlength="12000" required placeholder="Write or paste your poem here…"></textarea>
+    <button type="submit" class="poem-action">Save poem</button>
+    <p class="poem-save-note">Saved poems stay in this browser.</p>
     <span data-poem-save-status role="status"></span>
   </form>
   <section class="poem-preview" data-poem-preview aria-label="Poem preview" hidden></section>

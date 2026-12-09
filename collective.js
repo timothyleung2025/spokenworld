@@ -1,31 +1,16 @@
-import { customPoemHref, customPoemId, removePoem, renderCustomTabs, renderPoemText, savedPoems } from './custom-poems.js';
+import { customPoemHref, customPoemId, removePoem, renderCustomTabs, renderPoemText, savedPoems } from './custom-poems.js?v=3';
+import { bindCollectionFont } from './collection-font.js';
+import { mountFeelings } from './feelings.js?v=12';
 
 const collection = document.querySelector('.poem-grid');
 const title = collection.querySelector('.collection-title');
 const orbit = collection.querySelector('.collection-orbit');
+const feelingRing = collection.querySelector('.feelings-drift');
 const originalTiles = [...orbit.children];
 let tiles = originalTiles;
 const actions = collection.querySelector('.collection-actions');
 const write = actions.querySelector('.collection-write');
 const pause = collection.querySelector('.orbit-toggle');
-const fonts = ['Georgia', 'Arial', 'Courier New', 'Palatino', 'Trebuchet MS', 'Times New Roman'];
-let fontIndex = 0;
-
-function changeTitleFont() {
-  const offset = 1 + Math.floor(Math.random() * (fonts.length - 1));
-  fontIndex = (fontIndex + offset) % fonts.length;
-  title.style.setProperty('--collection-font', fonts[fontIndex]);
-}
-
-function bindTile(tile) {
-  tile.addEventListener('pointerenter', event => {
-    if (event.pointerType !== 'touch') changeTitleFont();
-  });
-  tile.addEventListener('focus', () => {
-    if (tile.matches(':focus-visible')) changeTitleFont();
-  });
-}
-
 function syncOrbit() {
   orbit.querySelectorAll('.square-custom').forEach(tile => tile.remove());
   for (const poem of savedPoems()) {
@@ -35,17 +20,27 @@ function syncOrbit() {
     tile.className = 'poem-square square-custom';
     heading.textContent = poem.title;
     tile.append(heading);
+    if (typeof poem.author === 'string' && poem.author.trim()) {
+      const author = document.createElement('p');
+      author.textContent = poem.author;
+      tile.append(author);
+    }
     orbit.append(tile);
-    bindTile(tile);
+    bindCollectionFont(tile, title);
   }
+  layoutOrbit();
+}
+
+function layoutOrbit() {
   tiles = [...orbit.children];
   tiles.forEach((tile, index) => {
     tile.style.setProperty('--tile-angle', `${360 * index / tiles.length - 90}deg`);
   });
 }
 
-originalTiles.forEach(bindTile);
+originalTiles.forEach(tile => bindCollectionFont(tile, title));
 syncOrbit();
+const feelings = mountFeelings(collection);
 
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -58,7 +53,7 @@ if (CSS.supports('width', 'calc(10px * cos(1deg))') && 'registerProperty' in CSS
   });
 
   const boostDuration = 850;
-  let boostAnimation;
+  let boostAnimations = [];
   let boostFrame = null;
   let boostStart;
   let boostAmount;
@@ -70,12 +65,13 @@ if (CSS.supports('width', 'calc(10px * cos(1deg))') && 'registerProperty' in CSS
 
   function easeOrbitSpeed(now) {
     const boost = remainingBoost(now);
-    boostAnimation.updatePlaybackRate(1 + boost);
+    for (const animation of boostAnimations) animation.updatePlaybackRate(1 + boost);
     boostFrame = boost !== 0 ? requestAnimationFrame(easeOrbitSpeed) : null;
   }
 
   collection.addEventListener('wheel', event => {
     if (event.ctrlKey || motion.matches) return;
+    if (event.target.closest('.feelings-form')) return;
     const mode = event.deltaMode;
     const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? -event.deltaX : event.deltaY;
     if (!delta) return;
@@ -84,24 +80,25 @@ if (CSS.supports('width', 'calc(10px * cos(1deg))') && 'registerProperty' in CSS
     if (!animation) return;
     event.preventDefault();
     if (animation.playState !== 'running') return;
+    const ringAnimation = feelingRing.getAnimations().find(item => item.animationName === 'collective-orbit');
+    const animations = [animation, ringAnimation].filter(Boolean);
 
     const pixels = Math.abs(delta) * (mode === 1 ? 16 : mode === 2 ? collection.clientHeight : 1);
     const now = performance.now();
-    const currentBoost = boostFrame !== null && animation === boostAnimation ?
+    const currentBoost = boostFrame !== null && animation === boostAnimations[0] ?
       remainingBoost(now) : 0;
     const direction = Math.sign(delta);
     const carry = Math.sign(currentBoost) === direction ? Math.abs(currentBoost) : 0;
-    boostAnimation = animation;
+    boostAnimations = animations;
     boostStart = now;
     boostAmount = direction * Math.min(9, carry + Math.max(1.8, pixels / 30));
 
     // Add a full turn near the start so reverse playback has room to run.
-    if (direction < 0) {
-      const turnDuration = animation.effect.getComputedTiming().duration;
-      if (animation.currentTime < turnDuration) animation.currentTime += turnDuration;
+    for (const item of animations) {
+      const turnDuration = item.effect.getComputedTiming().duration;
+      if (direction < 0 && item.currentTime < turnDuration) item.currentTime += turnDuration;
+      item.updatePlaybackRate(1 + boostAmount);
     }
-
-    animation.updatePlaybackRate(1 + boostAmount);
     if (boostFrame === null) boostFrame = requestAnimationFrame(easeOrbitSpeed);
   }, { passive: false });
 }
@@ -144,7 +141,6 @@ function customPage(poem) {
     <nav class="poem-tabs" aria-label="Poems"></nav>
     <header class="poem-cover square-custom">
       <div class="poem-cover-card"><h1></h1></div>
-      <img class="home-photo poem-cover-photo" src="home-media/6.png" alt="" width="240" height="240">
     </header>
     <div class="poem-reading">
       <section class="poem-preview saved-poem-text" aria-label="Poem"></section>
@@ -159,11 +155,17 @@ function customPage(poem) {
   for (const [href, label] of links) {
     const link = document.createElement('a');
     link.href = href;
-    link.textContent = label;
+    link.textContent = href === 'realboy-real-girl.html' ? 'Real\u00a0Boy/\u200bReal\u00a0Girl' : label;
     if (href === 'index.html') link.setAttribute('aria-label', 'Collective home');
     nav.append(link);
   }
   main.querySelector('h1').textContent = poem.title;
+  if (typeof poem.author === 'string' && poem.author.trim()) {
+    const byline = document.createElement('p');
+    byline.className = 'byline';
+    byline.textContent = `by ${poem.author}`;
+    main.querySelector('.poem-cover-card').append(byline);
+  }
   renderPoemText(main.querySelector('.poem-preview'), poem.text);
   main.querySelector('[data-remove-poem]').addEventListener('click', () => {
     if (!confirm('Remove this poem from Collective?')) return;
@@ -185,7 +187,7 @@ async function loadPage(url, signal) {
   if (customId) {
     const poem = savedPoems().find(poem => poem.id === customId);
     if (!poem) return home;
-    const reading = await import('./reading-mode.js?v=11');
+    const reading = await import('./reading-mode.js?v=37');
     return { main: customPage(poem), title: `${poem.title} — Collective`, url, reading, customId, visualPlan: poem.visualPlan };
   }
   const response = await fetch(url, { signal, cache: 'no-cache' });
@@ -194,7 +196,7 @@ async function loadPage(url, signal) {
   const main = page.querySelector('main');
   if (!main?.querySelector('h1')) throw new Error('Poem content is missing');
   const reading = main.matches('[data-reading-poem]') ?
-    await import('./reading-mode.js?v=11') : null;
+    await import('./reading-mode.js?v=37') : null;
   main.classList.add(...[...page.body.classList].filter(name => name !== 'home-page'));
   return { main, title: page.title, url, reading };
 }
@@ -236,7 +238,9 @@ async function navigate(url, push, replace = false) {
       current.dispose?.();
       if (current !== home) current.main.remove();
       collection.toggleAttribute('data-collection-hidden', next !== home);
+      feelings.setActive(next === home);
       if (next !== home) {
+        feelings.close();
         renderCustomTabs(next.main.querySelector('.poem-tabs'), next.customId);
         collection.after(next.main);
       }

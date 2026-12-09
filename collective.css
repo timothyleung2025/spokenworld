@@ -10,6 +10,12 @@
   inherits: true;
 }
 
+@property --feeling-entry {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
 .home-page .poem-grid {
   position: relative;
   max-width: 1480px;
@@ -43,7 +49,32 @@
   justify-self: center;
 }
 
+.collection-orbit .photo-trigger {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.collection-orbit .square-custom p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.photo-trigger .home-photo {
+  width: 100%;
+}
+
+.photo-trigger:focus-visible {
+  outline: 2px solid #292e25;
+  outline-offset: 4px;
+}
+
 .collection-actions {
+  position: relative;
+  z-index: 30;
   display: flex;
   justify-content: flex-end;
   gap: 8px;
@@ -51,11 +82,13 @@
 }
 
 .collection-write,
-.orbit-toggle {
+.orbit-toggle,
+.feelings-toggle {
   width: 68px;
   aspect-ratio: 1;
   padding: 6px;
   border: 1px solid currentColor;
+  border-radius: var(--zine-radius);
   background: #fff;
   color: #292e25;
   font: 600 0.775rem/1.15 Arial, sans-serif;
@@ -71,12 +104,15 @@
 
 .collection-write:hover,
 .orbit-toggle:hover,
+.feelings-toggle:hover,
+.feelings-toggle[aria-expanded="true"],
 .poem-grid[data-orbit-paused] .orbit-toggle {
   box-shadow: inset 0 0 0 2px currentColor;
 }
 
 .collection-write:focus-visible,
 .orbit-toggle:focus-visible,
+.feelings-toggle:focus-visible,
 .collection-orbit a:focus-visible {
   outline: 2px solid #292e25;
   outline-offset: 3px;
@@ -90,6 +126,7 @@
       min-height: max(590px, 100svh);
       padding: 0;
       isolation: isolate;
+      background: #fff;
     }
 
     .is-orbiting .collection-actions {
@@ -183,6 +220,12 @@
         --radius-y: clamp(208px, 34svh, 300px);
       }
     }
+
+    @media (max-width: 600px) and (max-height: 720px) {
+      .is-orbiting .collection-orbit {
+        --radius-y: clamp(165px, 28svh, 200px);
+      }
+    }
   }
 }
 
@@ -198,17 +241,247 @@
   display: none;
 }
 
+.feelings-form {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  width: min(19rem, calc(100vw - 40px));
+  padding: 12px;
+  border: 1px solid #292e25;
+  background: #fff;
+  color: #292e25;
+  box-shadow: 0 8px 24px #292e251a;
+  font: 0.8rem/1.45 var(--zine-ui);
+}
+
+.feelings-form label {
+  display: block;
+  margin-bottom: 6px;
+  font: 1.15rem/1.25 var(--zine-serif);
+}
+
+.feelings-input {
+  display: flex;
+  gap: 6px;
+}
+
+.feelings-input :is(input, button) {
+  min-height: 44px;
+  padding: 6px 9px;
+  border: 1px solid #292e25;
+  border-radius: var(--zine-radius);
+  background: #fff;
+  color: #292e25;
+  font: inherit;
+}
+
+.feelings-input input {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 1rem;
+}
+
+.feeling-signature-input {
+  align-items: center;
+  margin-top: 8px;
+}
+
+.feeling-signature-input label {
+  margin: 0;
+  font: inherit;
+}
+
+.feeling-signature-input input {
+  flex: 0 0 4rem;
+  width: 4rem;
+}
+
+.feelings-input button {
+  cursor: pointer;
+}
+
+.feelings-input button:hover {
+  background: #f2f1ef;
+}
+
+.feelings-input :is(input, button):focus-visible {
+  outline: 2px solid #292e25;
+  outline-offset: 2px;
+}
+
+.feelings-form p {
+  margin: 7px 0 0;
+}
+
+.feelings-error:empty {
+  display: none;
+}
+
+.feelings-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.feelings-drift {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 16px;
+  margin-block: 16px;
+}
+
+.orbit-feeling {
+  width: max-content;
+  padding: 4px;
+  color: #000;
+  font: 400 clamp(0.8rem, 1.4vw, 1.25rem)/1.12 var(--zine-serif);
+  text-align: center;
+}
+
+.orbit-feeling span {
+  display: block;
+  white-space: nowrap;
+  animation: orbit-feeling-life var(--feeling-life) var(--feeling-age) linear both;
+}
+
+.feeling-signature {
+  margin-inline-start: 0.25em;
+  vertical-align: sub;
+  color: var(--feeling-arrival-color);
+  font-size: 0.6em;
+}
+
+.orbit-feeling[data-contributed] span {
+  animation:
+    contributed-feeling-life var(--feeling-life) var(--feeling-age) linear both,
+    feeling-arrival 3.2s var(--feeling-age) ease-out both;
+}
+
+@keyframes feeling-arrival {
+  0%, 44% { color: var(--feeling-arrival-color); }
+  to { color: #000; }
+}
+
+@keyframes contributed-feeling-life {
+  0% { opacity: 0; }
+  3%, 81% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.orbit-feeling span[data-long-feeling] {
+  font-size: min(clamp(0.72rem, 1.12vw, 1.05rem), 2.55vw);
+}
+
+@supports (width: calc(10px * cos(1deg))) {
+  @media (prefers-reduced-motion: no-preference) {
+    .is-orbiting .feelings-drift {
+      --feeling-ring-x: calc(min(100vw, 1480px) / 2 - min(9vw, 3.25rem) - 13px);
+      --feeling-ring-y: min(calc(max(590px, 100svh) / 2 - 39px), calc(clamp(184px, 32svh, 340px) + 45px));
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      overflow: clip;
+      margin: 0;
+      pointer-events: none;
+      animation: collective-orbit 76s linear infinite;
+    }
+
+    .is-orbiting .orbit-feeling {
+      --feeling-position: calc(var(--orbit-angle) + var(--feeling-angle));
+      --feeling-spawn-y: 0px;
+      --feeling-depth: calc((sin(var(--feeling-position) + 28deg) + 1) / 2);
+      --feeling-safe-x: min(var(--feeling-ring-x),
+        max(0px, calc(min(100vw, 1480px) / 2 - var(--feeling-half-width, 3rem) * 1.29 - 22px)));
+      position: absolute;
+      z-index: calc(var(--feeling-depth) * 23);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) translate(
+        calc(cos(var(--feeling-position)) * var(--feeling-safe-x) * var(--feeling-entry)),
+        calc(sin(var(--feeling-position)) * var(--feeling-ring-y) * var(--feeling-entry) -
+          var(--feeling-spawn-y) * (1 - var(--feeling-entry)))
+      ) perspective(600px) rotateY(calc(cos(var(--feeling-position)) * 29deg))
+        rotateX(calc((0.5 - var(--feeling-depth)) * 22deg));
+      animation: feeling-float var(--float-period) var(--float-phase) linear infinite;
+    }
+
+    .is-orbiting .orbit-feeling[data-contributed] {
+      --feeling-spawn-y: clamp(64px, calc(5.25vw + 28px), 102px);
+      animation:
+        feeling-float var(--float-period) var(--float-phase) linear infinite,
+        feeling-enter-orbit 2.9s var(--feeling-age) ease-in-out both;
+    }
+
+    .is-orbiting .orbit-feeling span {
+      scale: calc(0.73 + var(--feeling-depth) * 0.56);
+    }
+
+    .is-orbiting[data-orbit-paused] :is(.feelings-drift, .orbit-feeling),
+    .is-orbiting:has(.collection-orbit > :focus-visible) :is(.feelings-drift, .orbit-feeling) {
+      animation-play-state: paused;
+    }
+
+    .is-orbiting[data-orbit-paused] .orbit-feeling[data-contributed],
+    .is-orbiting:has(.collection-orbit > :focus-visible) .orbit-feeling[data-contributed] {
+      animation-play-state: paused, running;
+    }
+
+    @media (max-width: 600px) {
+      .is-orbiting .feelings-drift {
+        --feeling-ring-y: min(calc(max(590px, 100svh) / 2 - 39px), calc(clamp(208px, 34svh, 300px) + 35px));
+      }
+    }
+
+    @media (max-width: 600px) and (max-height: 720px) {
+      .is-orbiting .feelings-drift {
+        --feeling-ring-y: calc(clamp(165px, 28svh, 200px) + 43px);
+      }
+    }
+  }
+}
+
+@keyframes feeling-enter-orbit {
+  0%, 20% { --feeling-entry: 0; }
+  to { --feeling-entry: 1; }
+}
+
+@keyframes feeling-float {
+  0%, 100% { translate: var(--float-x) 0; }
+  12.5% { translate: calc(var(--float-x) * 0.71) calc(var(--float-y) * 0.71); }
+  25% { translate: 0 var(--float-y); }
+  37.5% { translate: calc(var(--float-x) * -0.71) calc(var(--float-y) * 0.71); }
+  50% { translate: calc(var(--float-x) * -1) 0; }
+  62.5% { translate: calc(var(--float-x) * -0.71) calc(var(--float-y) * -0.71); }
+  75% { translate: 0 calc(var(--float-y) * -1); }
+  87.5% { translate: calc(var(--float-x) * 0.71) calc(var(--float-y) * -0.71); }
+}
+
+@keyframes orbit-feeling-life {
+  0% { opacity: 0; }
+  12%, 81% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-feeling span { animation: none; }
+  .orbit-feeling[data-contributed] span { animation: feeling-arrival 3.2s var(--feeling-age) ease-out both; }
+}
+
 .collection-poem {
   display: grid;
   grid-template-columns: minmax(230px, 0.85fr) minmax(0, 1.4fr);
   align-items: start;
   column-gap: clamp(34px, 8vw, 128px);
-  max-width: 1320px;
+  max-width: var(--reading-editorial-width);
   background: transparent;
   box-shadow: none;
   border: 0;
   margin: 0 auto;
-  padding: 24px clamp(20px, 5vw, 72px) 80px;
+  padding: 24px var(--zine-gutter) 80px;
 }
 
 .collection-poem .poem-tabs {
@@ -227,6 +500,26 @@
   border-color: #292e2533;
 }
 
+.collection-poem .poem-tabs a:not([href="index.html"]) {
+  --nav-square-size: 66px;
+  --nav-label-size: 0.73rem;
+  width: var(--nav-square-size);
+  height: var(--nav-square-size);
+  font-size: clamp(0.5rem, calc(var(--nav-label-size) - var(--nav-label-reduction, 0rem)), var(--nav-label-size));
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.collection-poem .poem-tabs a[href="realboy-real-girl.html"] {
+  --nav-label-reduction: 0.065rem;
+}
+
+.poem-tabs [data-custom-tab] span {
+  min-width: 0;
+  max-height: calc(var(--nav-square-size) - 12px);
+  overflow: hidden;
+}
+
 .collection-poem .poem-tabs a[href="index.html"] {
   display: block;
   width: auto;
@@ -235,15 +528,14 @@
   border: 0;
   aspect-ratio: auto;
   background: transparent;
-  font: 700 clamp(32px, 5vw, 64px)/1 Georgia, serif;
+  font: 700 clamp(24px, 3.2vw, 40px)/1 var(--collection-font, Georgia), var(--zine-serif);
   letter-spacing: -0.07em;
 }
 
-.collection-poem .poem-tabs a[href="index.html"]:hover {
+.collection-poem .poem-tabs a[href="index.html"]:hover,
+.collection-poem .poem-tabs a[href="index.html"]:focus-visible {
   box-shadow: none;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.15em;
+  color: var(--accent);
 }
 
 .poem-cover {
@@ -278,14 +570,8 @@
 .poem-cover .byline {
   margin: 0;
   color: inherit;
-  font: 0.8rem/1.4 Arial, sans-serif;
+  font: var(--poem-byline-font);
   text-transform: none;
-}
-
-.poem-cover .poem-cover-photo {
-  width: 36%;
-  margin: 14px 0 0 auto;
-  box-shadow: 0 8px 24px #292e251a;
 }
 
 .poem-reading {
@@ -301,13 +587,7 @@
 
 .collection-poem .reading-controls {
   margin: 0 0 clamp(24px, 4vw, 48px);
-  background: #fff;
-}
-
-.collection-poem .reading-controls button,
-.collection-poem .visual-world-control select {
-  border-radius: 0;
-  background: #fff;
+  background: var(--reading-paper);
 }
 
 .collection-poem .reading-controls button:hover,
@@ -339,10 +619,6 @@
 
   .poem-cover {
     position: static;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 25%;
-    align-items: end;
-    gap: 12px;
     width: min(100%, 420px);
     margin-bottom: 24px;
   }
@@ -350,9 +626,275 @@
   .poem-cover h1 {
     font-size: clamp(36px, 8vw, 62px);
   }
+}
 
-  .poem-cover .poem-cover-photo {
-    width: 100%;
-    margin: 0;
+/* The page frame and scroll position are shared by both reading modes. */
+.home-page:has(.has-reading-layout) {
+  transition: background-color 440ms var(--zine-ease);
+}
+
+.home-page:has(.has-reading-layout[data-reading-phase="active"]) {
+  background-color: var(--reading-night);
+}
+
+.has-reading-layout {
+  --reading-text-width: min(55%, 50rem);
+  --reading-text-top: clamp(0.85rem, 4vh, 2.8rem);
+  --reading-text-trailing: clamp(10px, 2.8vw, 44px);
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(10rem, 1fr);
+  gap: 0;
+  height: max(100svh, 30rem);
+  padding-block: clamp(10px, 2.5vh, 22px) 0;
+  color: var(--ink);
+  transition: color 400ms var(--zine-ease);
+}
+
+.has-reading-layout .poem-tabs {
+  position: relative;
+  z-index: 3;
+  grid-area: 1 / 1 / 2 / 2;
+  margin: 0 0 clamp(9px, 2vh, 19px);
+  padding-bottom: 10px;
+  gap: 6px 8px;
+  transition: border-color 420ms var(--zine-ease);
+}
+
+.has-reading-layout .poem-tabs a:not([href="index.html"]) {
+  --nav-square-size: 54px;
+  --nav-label-size: 0.64rem;
+  padding: 3px;
+  transition: background-color 420ms var(--zine-ease), color 420ms var(--zine-ease), border-color 420ms var(--zine-ease);
+}
+
+.has-reading-layout:not([data-reading-phase="active"]) .poem-tabs {
+  margin-block-end: 2px;
+  padding-bottom: 6px;
+}
+
+.has-reading-layout .poem-cover {
+  position: relative;
+  z-index: 1;
+  grid-area: 2 / 1;
+  width: 100%;
+  margin: 0;
+  padding-inline-end: min(45%, 19rem);
+}
+
+.has-reading-layout .poem-cover-card {
+  display: block;
+  aspect-ratio: auto;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: none;
+  color: var(--tile-ink);
+  transition: color 420ms var(--zine-ease);
+}
+
+.has-reading-layout .poem-cover h1 {
+  max-width: 22ch;
+  font: 700 clamp(1.8rem, 4.4vw, 4rem)/1 var(--zine-serif);
+  letter-spacing: -0.055em;
+}
+
+.has-reading-layout:not([data-reading-phase="active"]) .square-real .poem-cover-card {
+  color: var(--accent);
+}
+
+.has-reading-layout .poem-cover .byline {
+  margin-top: 5px;
+  letter-spacing: normal;
+}
+
+.has-reading-layout .poem-reading {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-column: 1;
+  grid-row: 3;
+  grid-template-rows: minmax(0, 1fr);
+  align-self: stretch;
+  min-height: 0;
+  color: inherit;
+}
+
+.has-reading-layout:not([data-reading-phase="active"]) .poem-reading {
+  margin-block-start: clamp(0.5rem, 1.3svh, 0.9rem);
+}
+
+.has-reading-layout:not([data-reading-phase="active"]) .reading-scroll {
+  --quiet-fade: clamp(1.15rem, 3svh, 2rem);
+  padding-block-start: var(--quiet-fade);
+  scrollbar-width: none;
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--quiet-fade));
+}
+
+.has-reading-layout:not([data-reading-phase="active"]) .reading-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.has-reading-layout .reading-controls {
+  position: relative;
+  z-index: 2;
+  grid-area: 2 / 1;
+  justify-self: end;
+  align-self: start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.has-reading-layout .reading-actions {
+  justify-content: flex-end;
+  gap: 4px 8px;
+}
+
+.has-reading-layout:not([data-reading-phase="active"]) .reading-controls {
+  inset-block-start: 1.15rem;
+}
+
+.has-reading-layout .reading-controls button {
+  border-color: currentColor;
+  background: transparent;
+  color: inherit;
+  transition: color 420ms var(--zine-ease), background-color 180ms ease;
+}
+
+.has-reading-layout .reading-controls button:not(:disabled):hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.has-reading-layout .reading-controls [data-reading-manual] {
+  border-color: transparent;
+  font-size: 0.76rem;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+.has-reading-layout .reading-progress {
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  margin: 0;
+  color: #ece4ee;
+  font: 0.75rem/1.4 var(--zine-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.has-reading-layout[data-reading-phase="active"] {
+  --reading-text-width: min(60%, 56rem);
+  --reading-text-top: clamp(1.75rem, 13.5svh, 8rem);
+  color: #fdf7ee;
+}
+
+.has-reading-layout[data-reading-phase="active"] .poem-cover {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.has-reading-layout[data-reading-phase="active"] :is(.poem-cover-card, .poem-tabs a[href="index.html"]) {
+  color: #fdf7ee;
+}
+
+.has-reading-layout[data-reading-phase="active"] .poem-tabs { border-color: #fdf7ee28; }
+
+.has-reading-layout[data-reading-phase="active"] .poem-tabs a:not([href="index.html"]) {
+  background: color-mix(in srgb, var(--tile-paper, var(--paper)) 19%, var(--reading-night));
+  border-color: #fdf7ee42;
+  color: #fdf7ee;
+}
+
+.has-reading-layout[data-reading-phase="active"] .poem-tabs a[href="index.html"]:is(:hover, :focus-visible) {
+  color: color-mix(in srgb, var(--accent) 38%, #fff);
+}
+
+.has-reading-layout[data-reading-phase="active"] :is(a, button, .reading-scroll):focus-visible {
+  outline-color: #fdf7ee;
+}
+
+.has-reading-layout[data-reading-phase="active"] .reading-mic { display: none; }
+
+.has-reading-layout[data-reading-phase="active"] .reading-controls [data-reading-toggle]:not(:disabled) {
+  background: #fdf7ee16;
+}
+
+.has-reading-layout[data-reading-phase="active"] .reading-controls [data-reading-toggle]:hover {
+  background: #fdf7ee2b;
+}
+
+.has-reading-layout[data-reading-phase="active"] .reading-controls :is([data-reading-previous], [data-reading-next]) {
+  border-color: transparent;
+}
+
+.has-reading-layout[data-reading-phase="active"] .reading-status {
+  max-width: min(28rem, calc(100vw - 108px));
+  background: #14131eed;
+  color: #ece4ee;
+}
+
+.has-reading-layout[data-reading-phase="active"] .reading-controls button[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (max-width: 760px) {
+  .has-reading-layout {
+    --reading-text-width: 100%;
+    --reading-text-top: clamp(0.55rem, 3vh, 1.5rem);
+    --reading-text-trailing: 8px;
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+  }
+
+  .has-reading-layout .poem-tabs a[href="index.html"] {
+    margin-block-end: 2px;
+  }
+
+  .has-reading-layout .poem-tabs a:not([href="index.html"]) {
+    --nav-square-size: 48px;
+    --nav-label-size: 0.6rem;
+    min-height: 44px;
+    padding: 2px;
+  }
+
+  .has-reading-layout .poem-cover {
+    padding-inline-end: 0;
+  }
+
+  .has-reading-layout .reading-controls { grid-area: 3 / 1; }
+  .has-reading-layout:not([data-reading-phase="active"]) .reading-controls {
+    inset-block-start: 0;
+    margin-block-start: 0.5rem;
+  }
+  .has-reading-layout .poem-reading { grid-row: 4; }
+
+  .has-reading-layout[data-reading-phase="active"] {
+    --reading-text-width: 100%;
+    --reading-text-top: clamp(1.25rem, 10svh, 4.4rem);
+  }
+
+  .has-reading-layout .reading-progress {
+    max-width: 80px;
+    text-align: right;
+  }
+}
+
+@media (max-height: 640px) {
+  .has-reading-layout[data-reading-phase="active"] {
+    --reading-text-top: clamp(0.85rem, 8svh, 2.7rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-page:has(.has-reading-layout),
+  .has-reading-layout,
+  .has-reading-layout :is(.poem-tabs, .poem-tabs a, .poem-cover-card, .reading-controls button) {
+    transition: none;
   }
 }

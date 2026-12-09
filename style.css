@@ -1,6 +1,15 @@
 /* each poem gets its own paper + ink, like different pages in the same zine */
 /* these variables save me from typing the same colors over and over */
 :root {
+  --zine-serif: Georgia, "Times New Roman", serif;
+  --zine-ui: Arial, sans-serif;
+  --zine-radius: 0;
+  --zine-gutter: clamp(16px, 5vw, 72px);
+  --zine-ease: cubic-bezier(.22,.68,.3,1);
+  --reading-paper: #fbf6ed;
+  --reading-night: #14131e;
+  --reading-editorial-width: 82.5rem;
+  --poem-byline-font: 0.8rem/1.4 var(--zine-ui);
   --backdrop: #dec3c8;
   --paper: #faf2e7;
   --ink: #293b32;
@@ -116,7 +125,6 @@
   font-size: clamp(54px, 10vw, 100px);
   font-style: italic;
   line-height: 1.1;
-  border-radius: 50% 45% 48% 42%;
   transform: rotate(-3deg);
 }
 
@@ -145,7 +153,7 @@ body {
   background-image: radial-gradient(#0000000d 0.6px, transparent 0.6px);
   background-size: 4px 4px;
   color: var(--ink);
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--zine-serif);
   font-size: clamp(16px, 2vw, 21px);
   line-height: 1.7;
   border-top: 12px solid var(--accent);
@@ -247,7 +255,6 @@ header {
   display: inline-block;
   color: var(--accent);
   font-weight: bold;
-  animation: sway 4s ease-in-out infinite alternate;
 }
 
 /* ending on home, with a little extra space to let it land */
@@ -345,13 +352,6 @@ a:focus-visible {
 .refrain h2 {
   color: var(--paper);
   margin: 0;
-  animation: sway 4s ease-in-out infinite alternate;
-}
-
-/* from and to are the two poses. alternate makes the animation move back and forth */
-@keyframes sway {
-  from { transform: translateX(-5px) rotate(-2deg); }
-  to { transform: translateX(5px) rotate(2deg); }
 }
 
 /* letting the last few lines settle down again */
@@ -450,11 +450,6 @@ main > p:last-child {
   object-fit: cover;
 }
 
-/* scale changes the appearance without moving the other squares around */
-.home-photo:hover {
-  transform: scale(0.96);
-}
-
 .write-page {
   --backdrop: #d8b19e;
   --paper: #f9ebe2;
@@ -480,7 +475,7 @@ main > p:last-child {
   display: block;
   margin-bottom: 8px;
   color: var(--accent);
-  font: 600 0.85rem Arial, sans-serif;
+  font: 600 0.85rem var(--zine-ui);
 }
 
 .poem-editor textarea {
@@ -488,6 +483,7 @@ main > p:last-child {
   width: 100%;
   padding: 14px;
   border: 1px solid var(--accent);
+  border-radius: var(--zine-radius);
   background: #fff;
   color: var(--ink);
   font: inherit;
@@ -518,6 +514,7 @@ main > p:last-child {
   margin-bottom: 18px;
   padding: 8px 12px;
   border: 1px solid var(--accent);
+  border-radius: var(--zine-radius);
   background: #fff;
   color: var(--ink);
   font: inherit;
@@ -528,10 +525,16 @@ main > p:last-child {
   margin: 12px 8px 0 0;
   padding: 8px 12px;
   border: 1px solid currentColor;
+  border-radius: var(--zine-radius);
   background: #fff;
   color: var(--accent);
-  font: 600 0.775rem/1.15 Arial, sans-serif;
+  font: 600 0.825rem/1.2 var(--zine-ui);
   cursor: pointer;
+}
+
+.poem-save-note {
+  margin: 8px 0 0;
+  font: 0.8rem/1.45 var(--zine-ui);
 }
 
 .poem-action:hover:not(:disabled) {
