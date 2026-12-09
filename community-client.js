@@ -1,4 +1,4 @@
-import { communityConfig } from './community-config.js?v=2';
+import { communityConfig } from './community-config.js?v=3';
 
 const { url, publishableKey } = communityConfig;
 export const communityEnabled = Boolean(url && publishableKey.startsWith('sb_publishable_'));
@@ -37,7 +37,6 @@ async function signedInClient() {
 function unwrap({ data, error }) {
   if (error) {
     if (error.code === 'PT429') throw new Error(error.message);
-    if (error.code === '23505') throw new Error('You already reported this poem.');
     throw new Error('The community service could not complete that request. Try again.');
   }
   return data;
@@ -45,7 +44,7 @@ function unwrap({ data, error }) {
 
 export async function submitCommunityFeeling(text, initials) {
   const api = await signedInClient();
-  unwrap(await api.from('feelings').insert({ text, initials: initials || null }));
+  unwrap(await api.from('feelings').insert({ text, initials: initials || null }).select('id').single());
 }
 
 export function watchCommunityFeelings(onSnapshot, onError) {
@@ -94,47 +93,66 @@ export function watchCommunityFeelings(onSnapshot, onError) {
   };
 }
 
-const poemFields = 'id,author_id,title,author_display_name,content,status,updated_at';
-const toPoem = row => ({
+export const sharedPoemsEnabled = communityEnabled && communityConfig.sharedPoems === true;
+const poemFields = 'id,author_id,title,author_display_name,theme';
+const decodePoem = row => ({
   id: row.id, authorId: row.author_id, title: row.title, author: row.author_display_name,
-  text: row.content, status: row.status, revision: row.updated_at, community: true
+  theme: row.theme, text: row.content, shared: true
 });
 
-export async function communityPoems() {
+export async function poemPermissions() {
+  const authorId = await viewerId();
   const api = await client();
-  const id = await viewerId();
-  const fields = 'id,author_id,title,author_display_name,status,updated_at';
-  const [published, own] = await Promise.all([
-    api.from('poems').select(fields).eq('status', 'approved').order('published_at', { ascending: false }).limit(24),
-    id ? api.from('poems').select(fields).eq('author_id', id).order('updated_at', { ascending: false }).limit(24) : { data: [] }
+  return { authorId, moderator: Boolean(authorId && unwrap(await api.rpc('can_moderate_poems'))) };
+}
+
+function publishedPoems(api) {
+  return api.from('poems').select(poemFields).eq('status', 'approved')
+    .order('published_at', { ascending: false }).order('id');
+}
+
+export async function listOwnSharedPoems() {
+  const authorId = sharedPoemsEnabled && await viewerId();
+  return authorId ? ownPoems(await client(), authorId) : [];
+}
+
+async function ownPoems(api, authorId) {
+  const poems = [];
+  const pageSize = 100;
+  for (let offset = 0; ; offset += pageSize) {
+    const page = unwrap(await publishedPoems(api).eq('author_id', authorId).range(offset, offset + pageSize - 1));
+    poems.push(...page.map(decodePoem));
+    if (page.length < pageSize) return poems;
+  }
+}
+
+export async function listSharedPoems(authorId) {
+  const api = await client();
+  const others = publishedPoems(api).limit(100);
+  if (!authorId) return unwrap(await others).map(decodePoem);
+  const [publicRows, own] = await Promise.all([
+    others.neq('author_id', authorId),
+    ownPoems(api, authorId)
   ]);
-  return { published: unwrap(published).map(toPoem), own: unwrap(own).map(toPoem) };
+  return [...own, ...unwrap(publicRows).map(decodePoem)];
 }
 
-export async function communityPoem(id) {
+export async function readSharedPoem(id) {
   const api = await client();
-  const row = unwrap(await api.from('poems').select(poemFields).eq('id', id).maybeSingle());
-  return row ? toPoem(row) : null;
+  const row = unwrap(await api.from('poems').select(`${poemFields},content`).eq('id', id)
+    .eq('status', 'approved').maybeSingle());
+  return row ? decodePoem(row) : null;
 }
 
-export async function saveCommunityPoem(title, text, author, draft) {
+export async function publishSharedPoem(title, text, author, theme) {
   const api = await signedInClient();
-  const values = { title, content: text, author_display_name: author };
-  const request = draft
-    ? api.from('poems').update(values).eq('id', draft.id).eq('updated_at', draft.revision)
-    : api.from('poems').insert(values);
-  const row = unwrap(await request.select('id').maybeSingle());
-  if (!row) throw new Error('This poem changed since you opened it. Reopen it before editing.');
+  const row = unwrap(await api.from('poems').insert({ title, content: text, author_display_name: author, theme })
+    .select('id').single());
   return row.id;
 }
 
-export async function deleteCommunityPoem(id) {
-  const api = await signedInClient();
+export async function deleteSharedPoem(id) {
+  const api = await client();
   const row = unwrap(await api.from('poems').delete().eq('id', id).select('id').maybeSingle());
-  if (!row) throw new Error('This poem is no longer available to delete.');
-}
-
-export async function reportCommunityPoem(poemId, reason) {
-  const api = await signedInClient();
-  unwrap(await api.from('poem_reports').insert({ poem_id: poemId, reason }));
+  if (!row) throw new Error('This poem could not be removed.');
 }

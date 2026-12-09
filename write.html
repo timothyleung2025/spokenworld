@@ -3,14 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Write a poem — Collective</title>
-  <link rel="stylesheet" href="style.css?v=12">
+  <title>Your Poems — Collective</title>
+  <link rel="stylesheet" href="style.css?v=14">
   <link rel="stylesheet" href="reading-mode.css?v=24">
-  <link rel="stylesheet" href="collective.css?v=52">
-  <script type="module" src="reading-mode.js?v=39"></script>
+  <link rel="stylesheet" href="collective.css?v=60">
+  <script type="module">
+    import { mountPoemLibrary, mountCustomTabs } from './custom-poems.js?v=9';
+    mountCustomTabs(document.querySelector('.poem-tabs'));
+    mountPoemLibrary(document.querySelector('[data-poem-library]'));
+  </script>
 </head>
 <body class="home-page write-page">
-<main class="collection-poem" data-reading-poem data-speech-lang="en-US">
+<main class="collection-poem poem-library-page" data-poem-library-page>
   <nav class="poem-tabs" aria-label="Poems">
     <a href="index.html" aria-label="Collective home">Collective</a>
     <a href="abuelas-dance.html">Abuela’s Dance</a>
@@ -18,27 +22,22 @@
     <a href="the-gift.html">The Gift</a>
     <a href="flowers.html">Flowers</a>
     <a href="realboy-real-girl.html">Real&nbsp;Boy/&#8203;Real&nbsp;Girl</a>
-    <a href="write.html" aria-current="page">Write a poem</a>
+    <a href="write.html" aria-current="page">Your Poems</a>
   </nav>
-<header class="poem-cover square-write">
-  <div class="poem-cover-card">
-    <h1>Write a poem</h1>
+  <div class="poem-library" data-poem-library>
+    <section aria-labelledby="your-poems-heading">
+      <h1 id="your-poems-heading">Your Poems</h1>
+      <div class="poem-library-shelf">
+        <a class="poem-library-tile poem-library-add" href="compose.html" data-poem-library-link aria-label="New poem">+</a>
+        <div data-your-poems></div>
+      </div>
+    </section>
+    <section aria-labelledby="community-poems-heading">
+      <h2 id="community-poems-heading">Community Poems</h2>
+      <div data-demo-poems></div>
+    </section>
+    <p class="poem-save-note" data-library-status role="status"></p>
   </div>
-</header>
-<div class="poem-reading">
-  <form class="poem-editor">
-    <label for="poem-title">Title</label>
-    <input id="poem-title" data-poem-title type="text" maxlength="48" required>
-    <label for="poem-author">Author name</label>
-    <input id="poem-author" data-poem-author type="text" maxlength="80" required>
-    <label for="poem-draft">Your poem</label>
-    <textarea id="poem-draft" data-poem-draft rows="7" maxlength="12000" required placeholder="Write or paste your poem here…"></textarea>
-    <button type="submit" class="poem-action">Save poem</button>
-    <p class="poem-save-note">Saved poems stay in this browser.</p>
-    <span data-poem-save-status role="status"></span>
-  </form>
-  <section class="poem-preview" data-poem-preview aria-label="Poem preview" hidden></section>
-</div>
 </main>
 </body>
 </html>

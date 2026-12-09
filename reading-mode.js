@@ -1,6 +1,6 @@
-import { customPoemHref, renderCustomTabs, renderPoemText, savePoem } from './custom-poems.js?v=3';
-import { communityEnabled, saveCommunityPoem } from './community-client.js?v=2';
-import { communityHref } from './community-ui.js?v=2';
+import { customPoemHref, mountCustomTabs, renderPoemText, savePoem } from './custom-poems.js?v=9';
+import { publishSharedPoem, sharedPoemsEnabled } from './community-client.js?v=6';
+import { poemTheme, poemThemes } from './poem-themes.js';
 import { bindCollectionFont } from './collection-font.js';
 import { lineAtmosphere, sceneAtmosphere } from './reading-moods.js?v=4';
 import { ReadingWaveform } from './reading-waveform.js?v=10';
@@ -168,27 +168,33 @@ class ReadingMode {
     const form = this.draft.form;
     const title = form.querySelector('[data-poem-title]');
     const author = form.querySelector('[data-poem-author]');
-    const submit = form.querySelector('[type="submit"]');
-    const draft = this.poem.communityDraft;
     const status = form.querySelector('[data-poem-save-status]');
     const preview = this.poem.querySelector('[data-poem-preview]');
     const draftKey = 'collective-poem-draft';
     const titleKey = 'collective-poem-title';
     const authorKey = 'collective-poem-author';
-    if (communityEnabled) {
-      form.querySelector('.poem-save-note').textContent =
-        'Poems go through review. Keep this browser’s data to retain access to editing and deleting your poems.';
-      submit.textContent = draft ? 'Send edit for review' : 'Submit poem for review';
-    }
-    if (draft) {
-      this.draft.value = draft.text;
-      title.value = draft.title;
-      author.value = draft.author;
-    } else try {
+    const themeKey = 'collective-poem-theme';
+    const themeOptions = form.querySelector('[data-poem-theme-options]');
+    let theme = 'clay';
+    try {
       this.draft.value = sessionStorage.getItem(draftKey) || '';
       title.value = sessionStorage.getItem(titleKey) || '';
       author.value = sessionStorage.getItem(authorKey) || '';
+      theme = poemTheme(sessionStorage.getItem(themeKey));
     } catch {}
+    for (const [value, name] of Object.entries(poemThemes)) {
+      const label = document.createElement('label');
+      const option = document.createElement('input');
+      option.type = 'radio';
+      option.name = 'poem-theme';
+      option.value = value;
+      option.defaultChecked = value === 'clay';
+      option.checked = value === theme;
+      label.dataset.poemTheme = value;
+      label.append(option, name);
+      themeOptions.append(label);
+    }
+    this.poem.dataset.poemTheme = theme;
 
     const updatePreview = () => {
       const hasPoem = renderPoemText(preview, this.draft.value);
@@ -198,18 +204,23 @@ class ReadingMode {
     updatePreview();
     form.addEventListener('input', event => {
       if (event.target === this.draft) updatePreview();
+      if (event.target.name === 'poem-theme') {
+        theme = poemTheme(event.target.value);
+        this.poem.dataset.poemTheme = theme;
+      }
       status.textContent = '';
-      if (draft) return;
       try {
         sessionStorage.setItem(draftKey, this.draft.value);
         sessionStorage.setItem(titleKey, title.value);
         sessionStorage.setItem(authorKey, author.value);
+        sessionStorage.setItem(themeKey, theme);
       } catch {}
     }, options);
 
+    let saving = false;
     form.addEventListener('submit', async event => {
       event.preventDefault();
-      if (submit.disabled) return;
+      if (saving) return;
       const emptyField = [title, author, this.draft].find(field => !field.value.trim());
       if (emptyField) {
         status.textContent = 'Enter a title, author name, and poem.';
@@ -217,31 +228,34 @@ class ReadingMode {
         return;
       }
       const text = this.draft.value;
+      const selectedTheme = poemTheme(new FormData(form).get('poem-theme'));
+      const shared = sharedPoemsEnabled;
       let id;
-      submit.disabled = true;
+      saving = true;
       try {
-        id = communityEnabled
-          ? await saveCommunityPoem(title.value.trim(), text, author.value.trim(), draft)
-          : savePoem(title.value.trim(), text, author.value.trim());
+        id = shared ? await publishSharedPoem(title.value.trim(), text, author.value.trim(), selectedTheme)
+          : savePoem(title.value.trim(), text, author.value.trim(), selectedTheme);
       } catch (error) {
-        status.textContent = communityEnabled ? error.message :
-          'This browser could not save the poem. Your draft is still here.';
+        status.textContent = shared ? error.message : 'This browser could not save the poem. Your draft is still here.';
         return;
       } finally {
-        submit.disabled = false;
+        saving = false;
       }
       if (options.signal.aborted) return;
       form.reset();
+      theme = 'clay';
+      this.poem.dataset.poemTheme = theme;
       updatePreview();
-      if (!draft) try {
+      try {
         sessionStorage.removeItem(draftKey);
         sessionStorage.removeItem(titleKey);
         sessionStorage.removeItem(authorKey);
+        sessionStorage.removeItem(themeKey);
       } catch {}
       const saved = new CustomEvent('collective:poem-saved', {
-        detail: { id, community: communityEnabled }, bubbles: true, cancelable: true
+        detail: { id, shared }, bubbles: true, cancelable: true
       });
-      if (form.dispatchEvent(saved)) location.assign(communityEnabled ? communityHref(id) : customPoemHref(id));
+      if (form.dispatchEvent(saved)) location.assign(customPoemHref(id, shared));
     }, options);
   }
 
@@ -744,6 +758,6 @@ export function mountReadingMode(poem, visualPlan = visualPlans[poem?.dataset.vi
 }
 
 for (const poem of document.querySelectorAll('[data-reading-poem]')) {
-  renderCustomTabs(poem.querySelector('.poem-tabs'));
+  mountCustomTabs(poem.querySelector('.poem-tabs'));
   mountReadingMode(poem);
 }

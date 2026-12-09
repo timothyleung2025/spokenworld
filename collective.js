@@ -1,8 +1,8 @@
-import { customPoemHref, customPoemId, removePoem, renderCustomTabs, renderPoemText, savedPoems } from './custom-poems.js?v=3';
+import { customPoemHref, customPoemId, mountPoemLibrary, removePoem, renderCustomTabs, renderPoemText, savedPoems } from './custom-poems.js?v=9';
 import { bindCollectionFont } from './collection-font.js';
-import { mountFeelings } from './feelings.js?v=14';
-import { communityEnabled, communityPoem, viewerId } from './community-client.js?v=2';
-import { communityHref, communityRoute, mountCommunityLibrary, mountCommunityPoemActions } from './community-ui.js?v=2';
+import { mountFeelings } from './feelings.js?v=20';
+import { deleteSharedPoem, listOwnSharedPoems, poemPermissions, readSharedPoem, sharedPoemsEnabled } from './community-client.js?v=6';
+import { poemTheme } from './poem-themes.js';
 
 const collection = document.querySelector('.poem-grid');
 const title = collection.querySelector('.collection-title');
@@ -13,13 +13,17 @@ let tiles = originalTiles;
 const actions = collection.querySelector('.collection-actions');
 const write = actions.querySelector('.collection-write');
 const pause = collection.querySelector('.orbit-toggle');
+let ownSharedPoems = [];
+let orbitRefresh = 0;
+
 function syncOrbit() {
   orbit.querySelectorAll('.square-custom').forEach(tile => tile.remove());
-  for (const poem of savedPoems()) {
+  for (const poem of [...savedPoems(), ...ownSharedPoems]) {
     const tile = document.createElement('a');
     const heading = document.createElement('h2');
-    tile.href = customPoemHref(poem.id);
+    tile.href = customPoemHref(poem.id, poem.shared);
     tile.className = 'poem-square square-custom';
+    tile.dataset.poemTheme = poemTheme(poem.theme);
     heading.textContent = poem.title;
     tile.append(heading);
     if (typeof poem.author === 'string' && poem.author.trim()) {
@@ -33,6 +37,24 @@ function syncOrbit() {
   layoutOrbit();
 }
 
+function syncPoemTabs(page) {
+  const shared = [...ownSharedPoems];
+  if (page.sharedPoem && !shared.some(poem => poem.id === page.sharedPoem.id)) shared.push(page.sharedPoem);
+  renderCustomTabs(page.main.querySelector('.poem-tabs'), page.customId, shared);
+}
+
+async function refreshSharedTiles() {
+  if (!sharedPoemsEnabled) return;
+  const revision = ++orbitRefresh;
+  try {
+    const poems = await listOwnSharedPoems();
+    if (revision !== orbitRefresh) return;
+    ownSharedPoems = poems;
+    syncOrbit();
+    if (current !== home) syncPoemTabs(current);
+  } catch {}
+}
+
 function layoutOrbit() {
   tiles = [...orbit.children];
   tiles.forEach((tile, index) => {
@@ -43,7 +65,6 @@ function layoutOrbit() {
 originalTiles.forEach(tile => bindCollectionFont(tile, title));
 syncOrbit();
 const feelings = mountFeelings(collection);
-mountCommunityLibrary(collection.querySelector('[data-community-open]'));
 
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -111,6 +132,7 @@ homeURL.hash = '';
 const indexURL = new URL('index.html', homeURL);
 const poemLinks = [...originalTiles.filter(tile => tile.matches('a')), write];
 const poemPaths = new Set(poemLinks.map(link => new URL(link.href).pathname));
+poemPaths.add(new URL('compose.html', homeURL).pathname);
 const home = { main: collection, title: document.title, url: homeURL };
 
 function poemAddress(url) {
@@ -123,10 +145,14 @@ function routeSlug(url) {
   return url.pathname.split('/').pop().replace(/\.html$/, '');
 }
 
+function sharedPoemId(slug) {
+  return /^community-([a-f0-9-]{36})$/.exec(slug)?.[1];
+}
+
 function hashDestination(hash) {
   const slug = hash.slice(1);
   const url = new URL(`${slug}.html`, homeURL);
-  return poemPaths.has(url.pathname) || customPoemId(slug) || communityRoute(slug) ? url : homeURL;
+  return poemPaths.has(url.pathname) || customPoemId(slug) || sharedPoemId(slug) ? url : homeURL;
 }
 let current = home;
 let navigation;
@@ -135,11 +161,12 @@ function isHome(url) {
   return url.pathname === homeURL.pathname || url.pathname === indexURL.pathname;
 }
 
-function customPage(poem, own = false) {
+function customPage(poem, canRemove = true) {
   const main = document.createElement('main');
   main.className = 'collection-poem write-page';
   main.dataset.readingPoem = '';
   main.dataset.speechLang = 'en-US';
+  main.dataset.poemTheme = poemTheme(poem.theme);
   main.innerHTML = `
     <nav class="poem-tabs" aria-label="Poems"></nav>
     <header class="poem-cover square-custom">
@@ -170,84 +197,48 @@ function customPage(poem, own = false) {
     main.querySelector('.poem-cover-card').append(byline);
   }
   renderPoemText(main.querySelector('.poem-preview'), poem.text);
-  if (poem.community) {
-    const container = main.querySelector('[data-remove-poem]').parentElement;
-    container.replaceChildren();
-    mountCommunityPoemActions(container, poem, own, message => {
-      collection.querySelector('[data-feelings-community-status]').textContent = message;
-      navigate(homeURL, true, true);
-    });
-    if (!own) {
-      const label = document.createElement('span');
-      label.className = 'byline';
-      label.textContent = 'Community poem';
-      main.querySelector('.poem-cover-card').append(label);
-    }
-    return main;
-  }
-  main.querySelector('[data-remove-poem]').addEventListener('click', () => {
+  const remove = main.querySelector('[data-remove-poem]');
+  remove.hidden = !canRemove;
+  remove.addEventListener('click', async () => {
     if (!confirm('Remove this poem from Collective?')) return;
+    remove.disabled = true;
     try {
-      removePoem(poem.id);
+      if (poem.shared) await deleteSharedPoem(poem.id);
+      else removePoem(poem.id);
     } catch {
-      main.querySelector('[data-remove-status]').textContent = 'This browser could not remove the poem.';
+      main.querySelector('[data-remove-status]').textContent = 'This poem could not be removed.';
+      remove.disabled = false;
       return;
     }
     syncOrbit();
-    navigate(homeURL, true, true);
+    if (poem.shared) refreshSharedTiles();
+    if (current.main === main) navigate(new URL('write.html', homeURL), true, true);
   });
   return main;
 }
 
-function unavailablePoem(url, message) {
-  const main = document.createElement('main');
-  main.className = 'collection-poem write-page';
-  main.innerHTML = '<div><h1>Community poem</h1><p></p><a class="collection-write" href="index.html">Collective</a></div>';
-  main.querySelector('p').textContent = message;
-  return { main, title: 'Community poem — Collective', url };
-}
-
 async function loadPage(url, signal) {
   if (isHome(url)) return home;
-  const route = communityRoute(routeSlug(url));
-  let source = url;
-  let communityDraft;
-  if (route) {
-    if (!communityEnabled) return unavailablePoem(url, 'Community poems are unavailable on this site.');
-    try {
-      const poem = await communityPoem(route[2]);
-      if (!poem) return unavailablePoem(url, 'This poem is unavailable or still awaiting review.');
-      const own = await viewerId() === poem.authorId;
-      if (route[1] === 'community') {
-        const reading = await import('./reading-mode.js?v=39');
-        return { main: customPage(poem, own), title: `${poem.title} — Collective`, url, reading };
-      }
-      if (!own || poem.status === 'removed') return unavailablePoem(url, 'Only the author can edit this poem.');
-      source = new URL('write.html', homeURL);
-      communityDraft = poem;
-    } catch (error) {
-      return unavailablePoem(url, error.message);
-    }
-  }
   const customId = customPoemId(routeSlug(url));
-  if (customId) {
-    const poem = savedPoems().find(poem => poem.id === customId);
+  const sharedId = sharedPoemsEnabled && sharedPoemId(routeSlug(url));
+  if (customId || sharedId) {
+    const poem = sharedId ? await readSharedPoem(sharedId) : savedPoems().find(poem => poem.id === customId);
     if (!poem) return home;
-    const reading = await import('./reading-mode.js?v=39');
-    return { main: customPage(poem), title: `${poem.title} — Collective`, url, reading, customId, visualPlan: poem.visualPlan };
+    const { authorId, moderator } = sharedId ? await poemPermissions().catch(() => ({})) : {};
+    const canRemove = !sharedId || moderator || authorId === poem.authorId;
+    const reading = await import('./reading-mode.js?v=47');
+    return { main: customPage(poem, canRemove), title: `${poem.title} — Collective`, url, reading,
+      customId: poem.id, sharedPoem: sharedId ? poem : undefined, visualPlan: poem.visualPlan };
   }
-  const response = await fetch(source, { signal, cache: 'no-cache' });
+  if (sharedPoemId(routeSlug(url))) return home;
+  const response = await fetch(url, { signal, cache: 'no-cache' });
   if (!response.ok) throw new Error('Poem could not load');
   const page = new DOMParser().parseFromString(await response.text(), 'text/html');
   const main = page.querySelector('main');
   if (!main?.querySelector('h1')) throw new Error('Poem content is missing');
   const reading = main.matches('[data-reading-poem]') ?
-    await import('./reading-mode.js?v=39') : null;
+    await import('./reading-mode.js?v=47') : null;
   main.classList.add(...[...page.body.classList].filter(name => name !== 'home-page'));
-  if (communityDraft) {
-    main.communityDraft = communityDraft;
-    main.querySelector('h1').textContent = 'Edit poem';
-  }
   return { main, title: page.title, url, reading };
 }
 
@@ -291,12 +282,13 @@ async function navigate(url, push, replace = false) {
       feelings.setActive(next === home);
       if (next !== home) {
         feelings.close();
-        renderCustomTabs(next.main.querySelector('.poem-tabs'), next.customId);
+        syncPoemTabs(next);
         collection.after(next.main);
       }
       current = next;
       document.title = next.title;
-      next.dispose = next.reading?.mountReadingMode(next.main, next.visualPlan);
+      const library = next.main.querySelector('[data-poem-library]');
+      next.dispose = library ? mountPoemLibrary(library) : next.reading?.mountReadingMode(next.main, next.visualPlan);
       if (push) history[replace ? 'replaceState' : 'pushState'](null, '', poemAddress(next.url));
       else if (next === home && location.hash) history.replaceState(null, '', homeURL);
       window.scrollTo({ top: 0, behavior: 'instant' });
@@ -309,8 +301,10 @@ async function navigate(url, push, replace = false) {
     }
   } catch {
     if (signal.aborted) return;
-    if (push) location.assign(customPoemId(routeSlug(url)) ? homeURL : url);
-    else if (customPoemId(routeSlug(url))) location.replace(homeURL);
+    const slug = routeSlug(url);
+    const isPoemLink = customPoemId(slug) || sharedPoemId(slug);
+    if (push) location.assign(isPoemLink ? homeURL : url);
+    else if (isPoemLink) location.replace(homeURL);
     else location.reload();
   }
 }
@@ -318,7 +312,7 @@ async function navigate(url, push, replace = false) {
 document.addEventListener('click', event => {
   if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey ||
       event.shiftKey || event.altKey) return;
-  const link = event.target.closest('.poem-square, .poem-tabs a, .collection-write, [data-community-link]');
+  const link = event.target.closest('.poem-square, .poem-tabs a, .collection-write, [data-poem-library-link]');
   if (!link || link.target || link.hasAttribute('download')) return;
   const url = new URL(link.href);
   if (url.origin !== location.origin || (!isHome(url) && !poemPaths.has(url.pathname))) return;
@@ -330,13 +324,16 @@ document.addEventListener('click', event => {
 
 document.addEventListener('collective:poem-saved', event => {
   event.preventDefault();
-  if (event.detail.community) {
-    navigate(hashDestination(new URL(communityHref(event.detail.id), homeURL).hash), true);
-    return;
-  }
   syncOrbit();
-  navigate(hashDestination(`#custom-${event.detail.id}`), true);
+  if (event.detail.shared) refreshSharedTiles();
+  navigate(hashDestination(new URL(customPoemHref(event.detail.id, event.detail.shared), homeURL).hash), true);
+});
+
+document.addEventListener('collective:poem-removed', () => {
+  syncOrbit();
+  refreshSharedTiles();
 });
 
 window.addEventListener('popstate', () => navigate(hashDestination(location.hash), false));
 if (location.hash) navigate(hashDestination(location.hash), false);
+refreshSharedTiles();

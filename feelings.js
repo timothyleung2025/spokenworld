@@ -1,11 +1,12 @@
 import { createFeelingStore, feelingLifetime, feelingLimit } from './feelings-store.js?v=3';
-import { communityEnabled, submitCommunityFeeling, watchCommunityFeelings } from './community-client.js?v=2';
+import { communityEnabled, submitCommunityFeeling, watchCommunityFeelings } from './community-client.js?v=6';
 
 const starters = [
   'hopeful', 'restless', 'soft', 'curious', 'tender', 'a little lost', 'quietly glad', 'homesick',
   'unhurried', 'wide awake', 'wistful', 'lighthearted', 'uncertain', 'at ease', 'full of wonder', 'in between'
 ];
 const starterCount = 7;
+const sharedFeelingLifetime = 20000;
 const angles = [220, 272, 323, 15, 66, 117, 169, 246, 298, 349, 41, 92, 143, 195, 0, 181];
 const arrivalColors = ['#a33e66', '#4854ae', '#6442ae', '#167761', '#9a5228', '#8e456f'];
 
@@ -189,11 +190,17 @@ export function mountFeelings(collection) {
   });
   form.addEventListener('submit', async event => {
     event.preventDefault();
+    const initials = initialsInput.value.trim().normalize('NFC');
+    if (!/^\p{L}{1,3}$/u.test(initials)) {
+      error.textContent = 'Enter one to three letters for your initials.';
+      initialsInput.focus();
+      return;
+    }
     if (communityEnabled) {
       const text = input.value.trim().replace(/\s+/gu, ' ');
-      const initials = initialsInput.value.trim().normalize('NFC');
-      if (!text || Array.from(text).length > 35 || (initials && !/^\p{L}{1,3}$/u.test(initials))) {
-        error.textContent = 'Enter up to 35 characters and up to three letters for initials.';
+      if (!text || Array.from(text).length > 35) {
+        error.textContent = 'Enter a word or short phrase of up to 35 characters.';
+        input.focus();
         return;
       }
       const submit = form.querySelector('[type="submit"]');
@@ -203,7 +210,7 @@ export function mountFeelings(collection) {
         await submitCommunityFeeling(text, initials);
         form.reset();
         close(true);
-        communityStatus.textContent = 'Feeling sent for review.';
+        communityStatus.textContent = 'Feeling sent.';
       } catch (failure) {
         error.textContent = failure.message;
       } finally {
@@ -211,7 +218,7 @@ export function mountFeelings(collection) {
       }
       return;
     }
-    const result = store.submit(input.value, Date.now(), initialsInput.value);
+    const result = store.submit(input.value, Date.now(), initials);
     if (result.error) {
       error.textContent = result.error;
       (result.field === 'initials' ? initialsInput : input).focus();
@@ -243,7 +250,7 @@ export function mountFeelings(collection) {
       const clockOffset = receivedAt - Date.parse(snapshot.now);
       liveFeelings = snapshot.rows.map(row => {
         const expiresAt = Date.parse(row.expires_at) + clockOffset;
-        return { id: row.id, text: row.text, initials: row.initials, expiresAt, createdAt: expiresAt - 55000 };
+        return { id: row.id, text: row.text, initials: row.initials, expiresAt, createdAt: expiresAt - sharedFeelingLifetime };
       });
       if (communityStatus.textContent === 'Live feelings are reconnecting.') communityStatus.textContent = '';
       refresh();

@@ -552,8 +552,7 @@ main > p:last-child {
   outline-offset: 3px;
 }
 
-.square-custom,
-.poem-tabs a[data-custom-tab] {
+.square-custom {
   --tile-paper: #f9ebe2;
   --tile-ink: #74432e;
 }

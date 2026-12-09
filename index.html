@@ -6,10 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Collective</title>
   <!-- all the pages share this CSS file, so one change can update the whole site -->
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
   <link rel="stylesheet" href="reading-mode.css?v=24">
-  <link rel="stylesheet" href="collective.css?v=52">
-  <script type="module" src="collective.js?v=61"></script>
+  <link rel="stylesheet" href="collective.css?v=60">
+  <script type="module" src="collective.js?v=70"></script>
 </head>
 <body class="home-page">
 <!-- main holds the main content of this page -->
@@ -68,8 +68,7 @@
 </div>
 <div class="feelings-drift" aria-label="Floating feelings"></div>
 <div class="collection-actions">
-  <button class="feelings-toggle" type="button" data-community-open hidden>Community poems</button>
-  <a class="collection-write" href="write.html">Write a poem</a>
+  <a class="collection-write" href="write.html">Your Poems</a>
   <button class="orbit-toggle" type="button" hidden>Pause orbit</button>
   <button class="feelings-toggle" type="button" aria-expanded="false" aria-controls="feelings-form">I'm feeling</button>
   <form class="feelings-form" id="feelings-form" hidden novalidate>
@@ -80,8 +79,8 @@
       <button type="submit">Add</button>
     </div>
     <div class="feelings-input feeling-signature-input">
-      <label for="feeling-initials">Initials (optional)</label>
-      <input id="feeling-initials" type="text" maxlength="3" autocomplete="off">
+      <label for="feeling-initials">Initials</label>
+      <input id="feeling-initials" type="text" maxlength="3" autocomplete="off" required>
     </div>
     <p class="feelings-error" role="status"></p>
   </form>
